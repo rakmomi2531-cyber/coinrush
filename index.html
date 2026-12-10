@@ -1,0 +1,73 @@
+<!DOCTYPE html><html lang="bn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Coin Rush</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+<style>
+:root{--bg:#000;--card:#101010;--line:#262626;--gold:#ffc800;--neon:#00ff9d;--tx:#f5f5f5;--mut:#8a8a8a}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--tx);font:15px system-ui,sans-serif;padding:14px 14px 90px}
+#h{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.logo{font-weight:800;font-size:19px;color:var(--gold);text-shadow:0 0 12px #ffc80088}
+.lv{font-size:12px;color:var(--neon);border:1px solid var(--neon);border-radius:20px;padding:2px 10px;box-shadow:0 0 8px #00ff9d55}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.bal{font-size:42px;font-weight:800;color:var(--gold);text-shadow:0 0 18px #ffc80099}
+.m{color:var(--mut);font-size:13px;margin:6px 0}
+button,input,select{font:inherit;border-radius:12px;border:0;width:100%;padding:13px}
+button{background:var(--gold);color:#000;font-weight:700;box-shadow:0 0 14px #ffc80066;margin-top:8px}
+button.g{background:var(--neon);box-shadow:0 0 14px #00ff9d66}
+button:disabled{background:#2a2a2a;color:#777;box-shadow:none}
+input,select{background:#1a1a1a;color:var(--tx);border:1px solid var(--line);margin-top:8px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#080808;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav a{flex:1;text-align:center;padding:8px 0;font-size:10px;color:var(--mut)}
+nav a.on{color:var(--gold);text-shadow:0 0 8px #ffc80088}
+nav a b{display:block;font-size:19px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row button{width:92px;margin:0 0 4px}
+#t{position:fixed;top:14px;left:50%;transform:translate(-50%,-90px);background:var(--neon);color:#000;padding:10px 18px;border-radius:12px;font-weight:700;transition:.3s;z-index:9}
+#t.on{transform:translate(-50%,0)}
+</style></head><body>
+<div id="h"></div><div id="v"></div><nav></nav><div id="t"></div>
+<script>
+const BLOCK_ID='YOUR_ADSGRAM_BLOCK_ID';          // Adsgram থেকে পাওয়া blockId
+const APP_LINK='https://t.me/YOUR_BOT/YOUR_APP'; // মিনি অ্যাপের লিংক
+const tg=Telegram.WebApp;tg.ready();tg.expand();
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S={},tab='home',AC;
+async function api(p,b){try{const r=await fetch('/api/'+p,{method:'POST',headers:{'x-init':tg.initData,'content-type':'application/json'},body:JSON.stringify(b||{})});return await r.json()}catch(e){return{err:'নেটওয়ার্ক সমস্যা'}}}
+function toast(m){const t=$('#t');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2200)}
+async function load(){const r=await api('me');if(r.err)return toast(r.err);S=r;draw()}
+async function act(p,b){const r=await api(p,b);toast(r.err||r.msg);await load()}
+function go(k){tab=k;load()}
+async function showAd(){try{AC=AC||Adsgram.init({blockId:BLOCK_ID});const r=await AC.show();if(r.done)return true;toast('পুরো অ্যাডটা দেখুন')}catch(e){toast('এখন অ্যাড নেই, পরে চেষ্টা করুন')}return false}
+async function watch(){if(await showAd())act('ad')}
+async function doSpin(){if(!await showAd())return;const w=$('#w');w.style.transition='transform 2s';w.style.transform='rotate(1080deg)';await new Promise(r=>setTimeout(r,2000));act('spin')}
+function doTask(id,url){const k='t'+id,t=+sessionStorage[k];if(t&&Date.now()-t>8000)act('task',{id});else{sessionStorage[k]=Date.now();tg.openLink(url);toast('কাজ শেষ করে আবার চাপুন')}}
+const TABS=[['home','🏠','হোম'],['spin','🎡','স্পিন'],['task','✅','টাস্ক'],['top','🏆','টপ'],['ref','👥','রেফার'],['wd','💸','উইথড্র']];
+const L={ad_reward:'প্রতি অ্যাডে কয়েন',ad_cd:'অ্যাডের বিরতি (সেকেন্ড)',ad_cap:'দৈনিক অ্যাড লিমিট',daily_base:'ডেইলি বোনাস',streak_add:'স্ট্রিকে বাড়তি (প্রতি দিন)',spin:'স্পিন প্রাইজ (কমা দিয়ে)',ref_bonus:'রেফারকারীর বোনাস',ref_new:'নতুন ইউজারের বোনাস',coin_bdt:'১ কয়েন = ৳',min_wd:'মিনিমাম উইথড্র (কয়েন)'};
+function draw(){
+ const{u}=S;
+ $('#h').innerHTML=`<span class="logo">🪙 Coin Rush</span><span class="lv">লেভেল ${Math.floor(u.coins/1000)+1}</span>`;
+ const T=S.admin?[...TABS,['adm','⚙️','অ্যাডমিন']]:TABS;
+ $('nav').innerHTML=T.map(([k,i,l])=>`<a class="${k==tab?'on':''}" onclick="go('${k}')"><b>${i}</b>${l}</a>`).join('');
+ V[tab]();
+}
+const V={
+ home(){const{u,cfg}=S;$('#v').innerHTML=`
+ <div class="card" style="text-align:center"><div class="m">আপনার ব্যালেন্স</div><div class="bal">${u.coins}</div><div class="m">≈ ৳${(u.coins*cfg.coin_bdt).toFixed(2)}</div></div>
+ <div class="card"><b>▶ অ্যাড দেখুন</b><p class="m">প্রতি অ্যাডে +${cfg.ad_reward} কয়েন · আজ বাকি ${u.ads_left}টি</p><button onclick="watch()" ${u.ads_left?'':'disabled'}>অ্যাড দেখুন</button></div>
+ <div class="card"><b>🎁 ডেইলি বোনাস</b><p class="m">টানা ${u.streak} দিন</p><button class="g" onclick="act('daily')" ${u.daily_ready?'':'disabled'}>${u.daily_ready?'বোনাস নিন':'আজ নেওয়া হয়েছে'}</button></div>`},
+ spin(){const{u,cfg}=S;$('#v').innerHTML=`<div class="card" style="text-align:center"><div id="w" style="font-size:96px">🎡</div><p class="m">প্রাইজ: ${esc(cfg.spin)} কয়েন<br>স্পিনের আগে একটা অ্যাড দেখাবে</p><button onclick="doSpin()" ${u.spin_ready?'':'disabled'}>${u.spin_ready?'স্পিন করুন':'কাল আবার আসুন'}</button></div>`},
+ task(){$('#v').innerHTML=`<div class="card"><b>টাস্ক করে কয়েন নিন</b>${S.tasks.map(t=>`<div class="row"><span>${esc(t.title)}<br><small class="m">+${t.reward} কয়েন</small></span><button data-u="${esc(t.url)}" onclick="doTask(${t.id},this.dataset.u)" ${t.done?'disabled':''}>${t.done?'✔ হয়েছে':'শুরু করুন'}</button></div>`).join('')||'<p class="m">এখন কোনো টাস্ক নেই</p>'}</div>`},
+ async top(){$('#v').innerHTML='<div class="card m">লোড হচ্ছে…</div>';const r=await api('top');if(r.err||tab!='top')return;$('#v').innerHTML=`<div class="card"><b>🏆 লিডারবোর্ড</b>${r.top.map((x,i)=>`<div class="row"><span>${i+1}. ${esc(x.name)}</span><b style="color:var(--gold)">${x.coins}</b></div>`).join('')}</div>`},
+ ref(){const{u,cfg}=S,l=`${APP_LINK}?startapp=r${u.id}`;$('#v').innerHTML=`<div class="card"><b>👥 বন্ধুকে ইনভাইট করুন</b><p class="m">বন্ধু জয়েন করলে আপনি +${cfg.ref_bonus}, সে +${cfg.ref_new} কয়েন পাবে।<br>মোট রেফার: ${u.refs} জন</p><input readonly value="${l}"><button onclick="tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent('${l}'))">শেয়ার করুন</button></div>`},
+ wd(){const{cfg}=S;$('#v').innerHTML=`<div class="card"><b>💸 উইথড্র</b><p class="m">মিনিমাম ${cfg.min_wd} কয়েন (≈ ৳${(cfg.min_wd*cfg.coin_bdt).toFixed(0)})</p><select id="m"><option value="bkash">বিকাশ</option><option value="nagad">নগদ</option><option value="usdt">USDT (TON)</option></select><input id="a" placeholder="নম্বর / ওয়ালেট অ্যাড্রেস"><input id="k" type="number" value="${cfg.min_wd}"><button onclick="act('wd',{method:$('#m').value,account:$('#a').value,coins:$('#k').value})">রিকোয়েস্ট পাঠান</button></div>`},
+ async adm(a){const r=await api('admin',a||{a:'x'});if(r.err)return toast(r.err);$('#v').innerHTML=`
+ <div class="card"><b>📊 ইউজার ${r.stats.n} জন</b><p class="m">মোট কয়েন ${r.stats.c||0}</p></div>
+ <div class="card"><b>পেন্ডিং উইথড্র</b>${r.wd.map(w=>`<div class="row"><span>#${w.id} ${w.method}<br>${esc(w.account)}<br>${w.coins} কয়েন = ৳${w.bdt}</span><span><button onclick="V.adm({a:'pay',id:${w.id}})">পেইড</button><button style="background:#ff4d4d;box-shadow:none" onclick="V.adm({a:'rej',id:${w.id}})">বাতিল</button></span></div>`).join('')||'<p class="m">কিছু নেই</p>'}</div>
+ <div class="card"><b>সেটিংস</b>${Object.keys(L).map(k=>`<div class="m">${L[k]}</div><input value="${esc(r.cfg[k])}" onchange="V.adm({a:'set',k:'${k}',v:this.value})">`).join('')}</div>
+ <div class="card"><b>নতুন টাস্ক</b><input id="tt" placeholder="টাইটেল"><input id="tu" placeholder="https://t.me/..."><input id="tr" type="number" placeholder="কয়েন"><button onclick="V.adm({a:'addtask',title:$('#tt').value,url:$('#tu').value,reward:$('#tr').value})">টাস্ক যোগ করুন</button></div>`}
+};
+load();
+</script></body></html>
